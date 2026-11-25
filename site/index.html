@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A calm, practical beginner guide to Git recovery, branches, and pull requests.">
+  <title>Beginner Git Recovery Manual</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to guide</a>
+  <header class="site-header">
+    <a class="brand" href="#top">Beginner Git Recovery Manual</a>
+    <p>A plain-English guide by Asdale Dynamics, LLC</p>
+  </header>
+  <div class="layout" id="top">
+    <nav aria-label="On this page">
+      <strong>On this page</strong>
+      <a href="#start">Start safely</a>
+      <a href="#choose">Choose a remedy</a>
+      <a href="#undo">Undo changes</a>
+      <a href="#branches">Branches</a>
+      <a href="#pull-requests">Pull requests</a>
+      <a href="#recipes">Recovery recipes</a>
+      <a href="#terms">Key terms</a>
+    </nav>
+    <main id="main">
+      <div class="hero">
+        <p class="eyebrow">A practical field guide for solo builders</p>
+        <h1>Git mistakes are fixable. Start by finding where the change is.</h1>
+        <p class="lead">Git has several places where changes can live: in files, staged for a commit, saved in a local commit, or shared on a remote. The safest fix depends on which one you mean. This guide helps you check first and act in small, understandable steps.</p>
+      </div>
+
+      <aside class="callout">
+        <strong>Pause before anything destructive.</strong> Run <code>git status</code>, read the output, and protect work you might want. <code>git reset --hard</code>, cleanup commands, and force-push can discard or disrupt work. This guide favors reversible steps.
+      </aside>
+
+      <section id="start">
+        <h2>Start with three checks</h2>
+        <p>From inside your repository, these commands show your current changes, recent saved commits, and current branch:</p>
+        <pre><code>git status
+git log --oneline --decorate -5
+git branch --show-current</code></pre>
+        <p>To inspect file edits not yet staged, run <code>git diff</code>. To inspect staged changes, run <code>git diff --staged</code>. A branch called <code>safety-before-recovery</code> can preserve the current commit before a risky operation, but it does not save uncommitted edits. Copy important uncommitted files somewhere safe too.</p>
+      </section>
+
+      <section id="choose">
+        <h2>Choose the remedy that matches the state</h2>
+        <p>Use the least disruptive remedy that solves the problem. A placeholder such as <code>&lt;commit&gt;</code> means replace it with the commit ID you see in your log.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Situation</th><th>Safer first choice</th><th>What it preserves</th></tr></thead>
+            <tbody>
+              <tr><td>Staged the wrong file</td><td><code>git restore --staged -- path/to/file</code></td><td>Your file edits stay; the file is unstaged.</td></tr>
+              <tr><td>Want to discard edits in one tracked file</td><td>Inspect <code>git diff -- path/to/file</code>, then <code>git restore -- path/to/file</code></td><td>Nothing in that file beyond the indexed version; inspect first.</td></tr>
+              <tr><td>Need to reverse a local or shared commit</td><td><code>git revert &lt;commit&gt;</code></td><td>The original commit stays in history; a new commit reverses it.</td></tr>
+              <tr><td>Lost track of a recent commit</td><td><code>git reflog</code>, then inspect with <code>git show &lt;commit&gt;</code></td><td>Shows recent local branch and HEAD movements.</td></tr>
+              <tr><td>Need to edit your own latest unpushed commit</td><td>Review staged changes, then consider <code>git commit --amend</code></td><td>Creates a replacement commit; avoid for shared history.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="undo">
+        <h2>Undoing changes without panic</h2>
+        <h3>Unstage while keeping edits</h3>
+        <pre><code>git restore --staged -- path/to/file
+git status</code></pre>
+        <p>To unstage everything, <code>git restore --staged .</code> keeps the edits in your files. The dot means the current directory and everything beneath it, so check where you are first.</p>
+        <h3>Discard edits to a tracked file</h3>
+        <p>First inspect the exact file with <code>git diff -- path/to/file</code>. If you are certain you do not need those edits, <code>git restore -- path/to/file</code> restores it from the index. To replace both the staged and working versions with the current commit’s version, the more explicit command is:</p>
+        <pre><code>git restore --source=HEAD --staged --worktree -- path/to/file</code></pre>
+        <p>This is not a preview. An untracked file has never been saved in a commit; inspect and preserve it yourself. <code>git clean -n</code> previews untracked items Git would remove; it does not delete them.</p>
+        <h3>Reverse a commit that was pushed</h3>
+        <pre><code>git log --oneline
+git revert &lt;commit&gt;
+git status</code></pre>
+        <p><code>revert</code> creates a new commit, so the shared history remains understandable. Review its diff and resolve any conflicts before pushing. Reverting a merge commit needs a parent choice; do not guess at that option.</p>
+        <h3>Understand reset before using it</h3>
+        <p><code>git reset</code> moves the current branch. <code>--soft</code> leaves changes staged; the default <code>--mixed</code> leaves them in files unstaged; <code>--hard</code> also replaces tracked files and can lose uncommitted work. Reset is mainly for private local history, not for undoing a pushed commit.</p>
+        <h3>Look for a missing commit</h3>
+        <pre><code>git reflog
+git show &lt;commit&gt;
+git branch recovered-work &lt;commit&gt;</code></pre>
+        <p>The reflog is local and expires; it is not a backup. If the commit is the one you need, a branch gives it a name. Inspect before resetting anything.</p>
+      </section>
+
+      <section id="branches">
+        <h2>Use a branch as a safe workspace</h2>
+        <p>A branch is a movable name for a line of commits. It separates one task from your default branch without making a permanent copy.</p>
+        <pre><code>git switch main
+git pull
+git switch -c docs/improve-install-guide
+git status
+git add path/to/file
+git diff --staged
+git commit -m "Improve the install guide"</code></pre>
+        <p>Your default branch may be named <code>master</code> or something else; use the name your repository actually has. Work on one task per branch, stage specific files, and review before committing.</p>
+        <p>Before switching branches, check <code>git status</code>. If you need to set aside uncommitted work, <code>git stash push -m "work in progress"</code> saves it locally. Return to the branch, inspect <code>git stash list</code>, and use <code>git stash apply</code> to restore it while keeping the stash entry. Drop that entry only when you no longer need it.</p>
+        <p>When ready to share, publish your branch with <code>git push -u origin docs/improve-install-guide</code>. If a push is rejected, inspect the message and history; do not force-push as a reflex. After merge, update your default branch, confirm the feature branch is merged, then remove it with <code>git branch -d docs/improve-install-guide</code>. The lowercase <code>-d</code> refuses if Git thinks the branch is unmerged.</p>
+      </section>
+
+      <section id="pull-requests">
+        <h2>Pull requests, even for one-person projects</h2>
+        <p>A pull request (PR) proposes that one branch be merged into another. It creates a useful review checkpoint for your own work: a focused diff, test results, and a written reason for the change. For tiny changes, a deliberate local review may be enough; use the process that helps you catch mistakes.</p>
+        <h3>Before opening a PR</h3>
+        <ol>
+          <li>Check <code>git status</code> and ensure unrelated work is not included.</li>
+          <li>Read the branch diff with <code>git diff main...HEAD</code> (use your actual base branch name).</li>
+          <li>Run relevant tests, build steps, or manual checks.</li>
+          <li>Push the branch if your host needs it.</li>
+          <li>Describe what changed, why, how you checked it, and any known limitations.</li>
+        </ol>
+        <p>Review the diff for accidental files, secrets, private data, and commands that delete or publish. Do not claim a check passed if you did not run it. A green check is helpful, but it does not replace understanding the changes.</p>
+        <p>Merge commits preserve the branch event; squash-and-merge combines branch commits; rebase-and-merge replays commits and makes history linear. Follow the project’s convention. After merge, update your default branch locally and delete only the confirmed-merged feature branch.</p>
+        <h3>When there is a conflict</h3>
+        <p>Git cannot safely decide how two edits fit together. Open each conflicted file, read both sides, choose or combine the intended content, remove the marker lines, and run checks. Do not choose “ours” or “theirs” everywhere without reading. If unsure, copy the conflicted files before editing.</p>
+      </section>
+
+      <section id="recipes">
+        <h2>Three quick recovery recipes</h2>
+        <div class="grid">
+          <article class="chapter-card">
+            <h3>Committed on the wrong branch</h3>
+            <p>If not pushed, inspect the log and create a branch at the current commit so it is preserved: <code>git branch save-misplaced-commit</code>. Switch to the intended branch; if needed, apply the commit with <code>git cherry-pick &lt;commit&gt;</code>. Verify the result before changing the original branch. If it was shared, do not rewrite it without coordination.</p>
+          </article>
+          <article class="chapter-card">
+            <h3>Pushed a mistake</h3>
+            <p>For an ordinary code or content change, use <code>git revert &lt;commit&gt;</code>, review the new change, and push it. If a secret was exposed, revoke or rotate it immediately; deleting it in a later commit does not make it safe.</p>
+          </article>
+          <article class="chapter-card">
+            <h3>Merge conflict</h3>
+            <p>Run <code>git status</code>. Read the conflict markers in every affected file, edit the intended result, remove the markers, then run <code>git diff</code>, stage the resolved files, and check <code>git diff --staged</code>. Finish or abort only the operation Git reports as in progress.</p>
+          </article>
+          <article class="chapter-card">
+            <h3>Branch diverged</h3>
+            <p>Do not force-push immediately. Check <code>git status</code>, inspect <code>git log --oneline --graph --decorate --all -12</code>, then fetch. Decide whether to merge or rebase based on whether the branch is shared. Ask for help if you cannot identify whose commits are present.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="terms">
+        <h2>Key terms</h2>
+        <div class="grid">
+          <div class="chapter-card"><h3>Commit</h3><p>A saved snapshot and message. It records tracked content, not every file on your computer.</p></div>
+          <div class="chapter-card"><h3>Staging area</h3><p>The selection of changes prepared for the next commit. <code>git add</code> updates it.</p></div>
+          <div class="chapter-card"><h3>Working tree</h3><p>The files currently checked out on disk.</p></div>
+          <div class="chapter-card"><h3>Remote</h3><p>A named reference to another repository copy, often hosted online. <code>origin</code> is a common name.</p></div>
+          <div class="chapter-card"><h3>Revert vs. reset</h3><p>Revert adds a commit that reverses changes. Reset moves the current branch to a different commit.</p></div>
+          <div class="chapter-card"><h3>Reflog</h3><p>A local record of recent movements of branch tips and <code>HEAD</code>; useful for finding commits.</p></div>
+        </div>
+        <p class="muted">Want the longer chapters? Read the companion <code>docs/</code> directory in the project source. No build tools or third-party scripts are required for this site.</p>
+      </section>
+    </main>
+  </div>
+  <footer class="site-footer">
+    <p>© 2026 Asdale Dynamics, LLC · Available under the MIT License. This guide is educational; check your repository state before running destructive commands.</p>
+  </footer>
+</body>
+</html>
